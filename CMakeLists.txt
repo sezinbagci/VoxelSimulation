@@ -50,6 +50,8 @@ target_link_libraries(rlimgui PUBLIC
 # Oyun
 add_executable(VoxelSimulation
     src/main.cpp
+    src/Block.cpp
+    src/World.cpp
 )
 
 target_include_directories(VoxelSimulation PRIVATE

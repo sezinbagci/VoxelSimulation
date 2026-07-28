@@ -1,10 +1,9 @@
+#include "World.h"
+
 #include "raylib.h"
-#include "raymath.h"
 
 #include "imgui.h"
 #include "rlImGui.h"
-
-#include <cmath>
 
 int main()
 {
@@ -22,9 +21,9 @@ int main()
     Camera3D camera = {};
 
     camera.position = {
+        14.0f,
         12.0f,
-        10.0f,
-        12.0f
+        14.0f
     };
 
     camera.target = {
@@ -40,7 +39,17 @@ int main()
     };
 
     camera.fovy = 60.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
+    camera.projection =
+        CAMERA_PERSPECTIVE;
+
+    /*
+     * Dünya artık kendi sınıfı tarafından
+     * oluşturulup yönetiliyor.
+     */
+    World world(
+        31,
+        31
+    );
 
     bool showDebugPanel = false;
 
@@ -49,10 +58,6 @@ int main()
 
     while (!WindowShouldClose())
     {
-        /*
-         * F1 ile geliştirici paneli ile
-         * kamera kontrolü arasında geçiş yapılır.
-         */
         if (IsKeyPressed(KEY_F1))
         {
             showDebugPanel =
@@ -79,98 +84,20 @@ int main()
         BeginDrawing();
 
         ClearBackground(
-            Color{135, 206, 235, 255}
+            Color{
+                135,
+                206,
+                235,
+                255
+            }
         );
 
         BeginMode3D(camera);
 
-        /*
-         * Geçici voxel arazi:
-         * Zemindeki her blok ayrı bir küptür.
-         */
-        for (int x = -10; x <= 10; x++)
-        {
-            for (int z = -10; z <= 10; z++)
-            {
-                const float heightValue =
-                    std::sin(
-                        static_cast<float>(x) *
-                        0.35f
-                    ) +
-                    std::cos(
-                        static_cast<float>(z) *
-                        0.35f
-                    );
-
-                const int columnHeight =
-                    1 +
-                    static_cast<int>(
-                        std::round(
-                            heightValue
-                        )
-                    );
-
-                const int safeHeight =
-                    columnHeight < 1
-                        ? 1
-                        : columnHeight;
-
-                for (
-                    int y = 0;
-                    y < safeHeight;
-                    y++
-                )
-                {
-                    Color blockColor;
-
-                    if (y == safeHeight - 1)
-                    {
-                        blockColor =
-                            Color{
-                                90,
-                                170,
-                                80,
-                                255
-                            };
-                    }
-                    else
-                    {
-                        blockColor =
-                            Color{
-                                125,
-                                85,
-                                55,
-                                255
-                            };
-                    }
-
-                    Vector3 blockPosition = {
-                        static_cast<float>(x),
-                        static_cast<float>(y),
-                        static_cast<float>(z)
-                    };
-
-                    DrawCube(
-                        blockPosition,
-                        1.0f,
-                        1.0f,
-                        1.0f,
-                        blockColor
-                    );
-
-                    DrawCubeWires(
-                        blockPosition,
-                        1.0f,
-                        1.0f,
-                        1.0f,
-                        Fade(BLACK, 0.18f)
-                    );
-                }
-            }
-        }
+        world.Draw();
 
         DrawGrid(
-            40,
+            50,
             1.0f
         );
 
@@ -255,8 +182,28 @@ int main()
             ImGui::Separator();
 
             ImGui::Text(
-                "Dunyadaki blok sayisi: 441+"
+                "World Size: %d x %d",
+                world.GetWidth(),
+                world.GetDepth()
             );
+
+            ImGui::Text(
+                "Block Count: %llu",
+                static_cast<unsigned long long>(
+                    world.GetBlockCount()
+                )
+            );
+
+            if (
+                ImGui::Button(
+                    "Regenerate World"
+                )
+            )
+            {
+                world.Generate();
+            }
+
+            ImGui::Separator();
 
             ImGui::Text(
                 "F1 ile kamera kontrolune don"
